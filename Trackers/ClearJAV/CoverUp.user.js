@@ -478,6 +478,13 @@ if ( pagePath.match(/\/torrents/) ) {
                 h2.torrent-card__title a {
                     font-size: 16px;
                     font-weight: 600;
+                    color: var(--cj-cover-muted);
+                    text-decoration: none;
+                    
+                    &:hover {
+                        color: var(--cj-accent);
+                    }
+
                 }
 
                 span.torrent-card__resolution {
