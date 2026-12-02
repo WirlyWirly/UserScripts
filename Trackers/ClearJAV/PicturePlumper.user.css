@@ -56,6 +56,11 @@
 
     }
 
+    /* ========== Homepage ========== */
+    section.panelV2.cj-home-section--top-torrents tr.torrent-search--list__row {
+        grid-template-columns: var(--torrents-list-poster-column-width) 100px minmax(0,1fr) 150px 68px 100px 50px 50px 50px 120px !important;
+    }
+
     /* ========== Search Results Width ========== */
 
     search.torrent-search__search {
@@ -114,7 +119,6 @@
 
 
     /* ========== List View ========== */
-
     /* --- Poster Column --- */
     tr.torrent-search--list__row {
 

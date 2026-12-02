@@ -4,7 +4,7 @@
 
 // @name        CLEAR - 🌸 CoverUp!
 // @author      WirlyWirly
-// @version     1.7
+// @version     1.8
 // @homepage    https://github.com/WirlyWirly/UserScripts/blob/main/Trackers/ClearJAV/CoverUp.user.js
 // @description Cover up low resolution posters with higher resolution covers!
 //              Written in ✏️ NeoVim and tested on 🐺 LibreWolf via 🐵 Violentmonkey
@@ -65,7 +65,7 @@ let target, config
 if ( pagePath.match(/\/$/) ) {
     // ---------- Homepage ----------
 
-    target = document.querySelector('section.panelV2.blocks__top-torrents div.data-table-wrapper tbody')
+    target = document.querySelector('section.panelV2.cj-home-section--top-torrents div.data-table-wrapper tbody')
     config = { childList: true }
 
     // The initial page load does not require a MutationObserver, so call homepageCoverUp()
