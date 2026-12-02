@@ -1,6 +1,6 @@
 /* ==UserStyle==
 @name       ClearJAV - 📷 PicturePlumper
-@version    1.9
+@version    2.0
 @author     WirlyWirly
 @namespace  https://github.com/WirlyWirly
 @description Customize the displayed size of torrent images!
@@ -10,28 +10,6 @@
 @supportURL  https://clearjav.com/forums/topics/134
 
 @advanced number search-results-width "Search Max-Width [Pixels]" [1800]
-@advanced text header-randomtorrents "🔽 Random Torrents 🔽" 'Random Torrents Options'
-@advanced number randomtorrents-height "Table Height [Pixels]" [850]
-@advanced dropdown randomtorrents-columns "Table Columns" {
-    Option3 "3" <<<EOT
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(2, 1fr); EOT;
-    Option2 "2" <<<EOT
-    grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: repeat(3, 1fr); EOT;
-    Option1 "1" <<<EOT
-    grid-template-columns: 1fr;
-    grid-template-rows: repeat(6, 1fr); EOT;
-}
-@advanced dropdown randomtorrents-cover-size "Cover Size" {
-    Option1 "Contain" <<<EOT
-    contain EOT;
-    Option2 "Fill" <<<EOT
-    cover EOT;
-}
-@advanced number randomtorrents-font-size "Font Size [Point]" 10
-@advanced color randomtorrents-bg-color "Table Background Color" #000000
-@advanced number randomtorrents-opacity "Cover Opacity [Percentile]" [100,0,100]
 
 @advanced text header-listview "🔽 List 🔽" 'List Options'
 @advanced number torrents-list-poster-column-width "Poster Column Width [Pixels]" [400]
@@ -61,13 +39,6 @@
 
         --search-results-width: /*[[search-results-width]]*/px;
 
-        /* RandomJAV */
-        --randomtorrents-height: /*[[randomtorrents-height]]*/px;
-        --randomtorrents-bg-color: /*[[randomtorrents-bg-color]]*/;
-        --randomtorrents-cover-size: /*[[randomtorrents-cover-size]]*/;
-        --randomtorrents-font-size: /*[[randomtorrents-font-size]]*/pt;
-        --randomtorrents-opacity: /*[[randomtorrents-opacity]]*/%;
-
         /* List View */
         --torrents-list-poster-column-width: /*[[torrents-list-poster-column-width]]*/px;
         --torrents-list-hover-poster-width: /*[[torrents-list-hover-poster-width]]*/px;
@@ -85,34 +56,16 @@
 
     }
 
+    /* ========== Search Results Width ========== */
+
+    search.torrent-search__search {
+        max-width: var(--search-results-width);
+    }
+
     section.torrent-search__results {
         max-width: var(--search-results-width);
         margin: auto;
     }
-
-    /* ========== Random Torrents ========== */
-
-    div.random__media {
-        height: var(--randomtorrents-height);
-
-        /* Dropdown selected columns */
-        /*[[randomtorrents-columns]]*/
-
-    }
-
-    div.random__media > a {
-        background-size: var(--randomtorrents-cover-size) !important;
-        background-color: var(--randomtorrents-bg-color);
-        opacity: var(--randomtorrents-opacity);
-    }
-
-    div.random__media > a > div {
-        color: #eeeeee;
-        background: #00000075;
-        font-size: var(--randomtorrents-font-size);
-        padding: 1px;
-    }
-
 
     /* ========== Hover Cover ========== */
     /* List + Grouped: The cover that appears when hovering over the torrent title */
@@ -175,6 +128,7 @@
     }
 
     img.torrent-search--list__poster-img {
+        aspect-ratio: unset;
         border-radius: 5px;
         height: unset;
         width: calc(var(--torrents-list-poster-column-width) - 10px);
