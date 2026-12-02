@@ -477,7 +477,7 @@ if ( pagePath.match(/\/torrents/) ) {
 
                 h2.torrent-card__title a {
                     font-size: 16px;
-                    font-weight: normal;
+                    font-weight: 600;
                 }
 
                 span.torrent-card__resolution {
