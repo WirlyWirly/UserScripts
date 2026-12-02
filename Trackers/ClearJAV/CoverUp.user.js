@@ -4,7 +4,7 @@
 
 // @name        CLEAR - 🌸 CoverUp!
 // @author      WirlyWirly
-// @version     1.8
+// @version     2.0
 // @homepage    https://github.com/WirlyWirly/UserScripts/blob/main/Trackers/ClearJAV/CoverUp.user.js
 // @description Cover up low resolution posters with higher resolution covers!
 //              Written in ✏️ NeoVim and tested on 🐺 LibreWolf via 🐵 Violentmonkey
@@ -32,13 +32,7 @@ let autoCoverCards = false // Default: false
 
 // The dimensions of the CoverCards (Default is for Ultrawide @ 3440x1440)
 let cardWidthMinimum = '420px' // Default: 420px
-let cardCoverImgHeight = '315px' // Default: 315px
-
-/* 
-Dimensions to try for other resolutions
-1080p: 420px by 304px
-1440p: 420px by 325px
-*/
+let cardCoverImgHeight = '349px' // Default: 349px
 
 // If the display has a pixel width smaller than this, assume it's a mobile device
 let mobileScreenWidthThreshold = 500
@@ -337,7 +331,7 @@ function CoverCards() {
         </div>
 <footer class="torrent-card__footer">
     <div class="torrent-card__left-footer">
-        <address class="torrent-card__uploader" style="margin-right: 12px">
+        <address class="torrent-card__uploader">
             <span class="user-tag" style="background-image: none;">
                 ${uploaderElement}
             </span>
@@ -412,53 +406,100 @@ if ( pagePath.match(/\/torrents/) ) {
         #coverCardsView {
             grid-gap: 1rem;
             grid-template-columns: repeat(auto-fit,minmax(${cardWidthMinimum}, 1fr));
-        }
 
-        #coverCardsView article.torrent-card {
-           min-width: ${cardWidthMinimum};
-           border-radius: 8px;
-           height: unset;
-           grid-template-rows: 40px ${cardCoverImgHeight} 60px 40px;
-           grid-template-areas: "header header" "poster poster" "body body" "footer footer";
-        }
+            article.torrent-card {
+                aspect-ratio: unset;
+                min-width: ${cardWidthMinimum};
+                border-radius: 8px;
+                display: grid;
+                height: unset;
+                grid-template-rows: 40px ${cardCoverImgHeight} 60px 40px;
+                grid-template-areas: "meta meta" "cover cover" "title title" "buttons buttons";
 
-        #coverCardsView aside.torrent-card__aside {
-            background-size: 100% 100%;
-        }
+                &:hover {
 
-        #coverCardsView aside.torrent-card__aside .torrent-card__image {
-            object-fit: contain;
-        }
+                    .torrent-card__image {
+                        transform: unset;
+                    }
 
-        #coverCardsView figure.torrent-card__figure {
-            width: unset;
-            height: ${cardCoverImgHeight};
-            backdrop-filter: blur(20px)
-        }
+                }
 
-        #coverCardsView div.torrent-card__body {
-            padding: 13px 13px;
-        }
+                header {
+                    grid-area: meta;
 
-        #coverCardsView h2.torrent-card__title a {
-            font-size: 16px;
-            font-weight: normal;
-        }
+                }
 
-        span.torrent-card__resolution {
-            font-weight: bold;
-            color: rgb(100, 196, 218);
-        }
+                aside {
+                    grid-area: cover;
+                    z-index: 2;
+                }
 
-        span.torrent-card__type {
-            font-weight: bold;
-            color: rgb(122, 218, 100);
-        }
+                div.torrent-card__body {
+                    grid-area: title;
+                    align-self: auto;
+                    
+                    a {
+                        display: -webkit-box;
+                        -webkit-line-clamp: 2;
+                        -webkit-box-orient: vertical;
+                    }
+                }
 
-        span.torrent-card__size {
-            font-weight: bold;
-            color: rgb(226, 101, 101);
+                footer {
+                    grid-area: buttons;
+                }
+
+                .torrent-card__meta-separator {
+                    display: inline;
+                }
+
+                .torrent-card__left-header > *, .torrent-card__right-header, .torrent-card__body, .torrent-card__footer {
+                    opacity: unset !important;
+                }
+
+                aside.torrent-card__aside {
+                    background-size: 100% 100%;
+                }
+
+                aside.torrent-card__aside .torrent-card__image {
+                    object-fit: contain;
+                }
+
+                figure.torrent-card__figure {
+                    width: unset;
+                    height: ${cardCoverImgHeight};
+                    backdrop-filter: blur(20px)
+                }
+
+                div.torrent-card__body {
+                    padding: 13px 13px;
+                }
+
+                h2.torrent-card__title a {
+                    font-size: 16px;
+                    font-weight: normal;
+                }
+
+                span.torrent-card__resolution {
+                    font-weight: bold;
+                    color: rgb(100, 196, 218);
+                }
+
+
+                span.torrent-card__type {
+                    font-weight: bold;
+                    color: rgb(122, 218, 100);
+                }
+
+                span.torrent-card__size {
+                    font-weight: bold;
+                    color: rgb(226, 101, 101);
+                }
+
+            }
+
         }
 
     `)
+
 }
