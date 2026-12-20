@@ -211,8 +211,6 @@ if ( pageURL.match(/broadcasthe/) ) {
         mediaType = 'movie'
     }
 
-    console.log(mediaType)
-
 } else if ( pageURL.match(/themoviedb/) ) {
     // ---- TheMovieDatabase ---
 
@@ -262,10 +260,10 @@ document.body.appendChild(seerElement)
 function seerrSearch(seerrURL, searchQuery, mediaType) {
     // Search Seerr for a movie and return the results
 
-    let searchURL = `${seerrURL}/api/v1/search?query=${encodeURIComponent(searchQuery)}`
-
     let seerrElement = document.querySelector('#seerrSearchButton')
     replaceEmojis(seerrElement, '🕓')
+
+    let searchURL = `${seerrURL}/api/v1/search?query=${encodeURIComponent(searchQuery)}`
 
     GM_xmlhttpRequest({
         method: 'GET',
@@ -275,6 +273,7 @@ function seerrSearch(seerrURL, searchQuery, mediaType) {
             'Cookie': 'connect.sid=%3Cconnect.sid%3E'
         },
         onload: async function(response) {
+
             if (response.status == 200) {
                 // Success
 
@@ -283,16 +282,16 @@ function seerrSearch(seerrURL, searchQuery, mediaType) {
 
                 let seerrID = searchResults[0].id
 
-                // Save the ID of the first result to the seerrSearchButton
-                document.querySelector('#seerrSearchButton').setAttribute('data-seerrid', seerrID)
-
                 // Create the new request
                 seerRequest(gmCache.seerrURL, seerrID, mediaType)
 
 
             } else {
-                document.querySelector('#seerrSearchButton').setAttribute('data-seerrid', 'noResults')
+                // Failed\Other
+
+                replaceEmojis(seerrElement, '❌')
                 console.log(response)
+
             }
 
         }
@@ -326,10 +325,15 @@ function seerRequest(seerrURL, seerrID, mediaType) {
 
             if (response.status == 201) {
                 // Success
+
                 replaceEmojis(seerrElement, '✔️')
+
             } else {
+                // Failed\Other
+
                 replaceEmojis(seerrElement, '❌')
                 console.log(response)
+
             }
 
         }
