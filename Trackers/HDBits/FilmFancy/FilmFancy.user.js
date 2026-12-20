@@ -3,11 +3,13 @@
 // ----------------------------------- MetaData --------------------------------------
 // @name 		HDB - FilmFancy
 // @author 		WirlyWirly
-// @version 	3.1
+// @version 	3.2
 // @description 🎟️ Film, details, and even the browse page, but done all fancy-like
 
 // @icon    https://hdbits.org/favicon.ico
 // @run-at 	document-end
+
+// ----------------------------------- Matches --------------------------------------
 
 // @match   https://hdbits.org/film/info?id=*
 // @match   https://hdbits.org/browse.php*
@@ -133,7 +135,7 @@ GM_config.init({
             let bannerBarsSection = gmcFrame.querySelector('.section_header_holder')
             bannerBarsSection.classList.add('bannerBarsSection')
 
-            gmcExtended.gmcFrameCleanup()
+            gmcExtended.frameCleanup()
 
         },
 
