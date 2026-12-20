@@ -39,8 +39,8 @@
 // ----------------------------------- ScriptLinks --------------------------------------
 
 // @homepage    https://github.com/WirlyWirly/UserScripts/blob/main/Other/SeerrSearch.user.js
-// @updateURL   https://raw.githubusercontent.com/WirlyWirly/UserScripts/main/Trackers/Other/SeerrSearch.user.js?raw=true
-// @downloadURL https://raw.githubusercontent.com/WirlyWirly/UserScripts/main/Trackers/Other/SeerrSearch.user.js?raw=true
+// @updateURL   https://raw.githubusercontent.com/WirlyWirly/UserScripts/main/Other/SeerrSearch.user.js?raw=true
+// @downloadURL https://raw.githubusercontent.com/WirlyWirly/UserScripts/main/Other/SeerrSearch.user.js?raw=true
 
 // ==/UserScript==
 
