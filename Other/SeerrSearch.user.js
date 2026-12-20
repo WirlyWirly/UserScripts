@@ -7,17 +7,17 @@
 // @version     0.1
 // @description Integrate Seerr into a variety of sites
 
-// @icon        https://passthepopcorn.me/favicon.ico
+// @icon        https://raw.githubusercontent.com/homarr-labs/dashboard-icons/refs/heads/main/webp/seerr.webp
 // @run-at 		document-end
 
 // ----------------------------------- Matches --------------------------------------
 
 // @match   https://broadcasthe.net/series.php?id=*
 // @match   https://hdbits.org/film/info?id=*
+// @match   https://www.imdb.com/title/tt*
 // @match   https://passthepopcorn.me/torrents.php?id=*
 // @match   https://www.themoviedb.org/tv/*
 // @match   https://www.themoviedb.org/movie/*
-// @match   https://www.imdb.com/title/tt*
 
 // ----------------------------------- Permissions --------------------------------------
 
@@ -233,13 +233,16 @@ if ( pageURL.match(/broadcasthe/) ) {
     mediaType = 'movie'
 }
 
-// Create the SeerSearch element
+
+// =================================== MAIN ======================================
+
+// Generate the SeerrSearch button
 let seerElement = document.createElement('div')
 seerElement.id = 'seerrSearchButton'
 seerElement.innerText = '🍿 SeerrSearch'
-document.body.appendChild(seerElement)
 
 seerElement.addEventListener('click', function(event) {
+    // The actions to take whent the seerElement is clicked
 
     if ( imdbID ) {
         // A imdbID was detected
@@ -250,6 +253,8 @@ seerElement.addEventListener('click', function(event) {
     }
 
 })
+
+document.body.appendChild(seerElement)
 
 
 // =================================== FUNCTIONS ======================================
@@ -332,6 +337,7 @@ function seerRequest(seerrURL, seerrID, mediaType) {
 
 }
 
+
 function replaceEmojis(targetElement, newEmoji) {
     // Replace the emojis of the targetElement with the newEmoji
 
@@ -340,6 +346,8 @@ function replaceEmojis(targetElement, newEmoji) {
 
 }
 
+
+// =================================== CSS ======================================
 
 GM_addStyle(`
 
