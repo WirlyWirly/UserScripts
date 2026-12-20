@@ -171,7 +171,7 @@ gmCache.seerrURL = gmCache.seerrURL.match(/(http.+?)\/?$/)[1]
 const emojiRegex = new RegExp('🍿|🕓|❌|✔️', 'g')
 
 // The data needed to perform a Seerr request
-let searchResults, mediaType, imdbID, tmdbID
+let searchResults, imdbID, tmdbID, tvdbID
 
 // The URL of the page when loaded
 let pageURL = document.location.hostname
@@ -183,52 +183,26 @@ if ( pageURL.match(/broadcasthe/) ) {
     // ---- BroadcasTheNet ---
 
     imdbID = document.querySelector('.sidebar a[href*="imdb.com"]').href.match(/tt\d+/)[0]
-    mediaType = 'tv'
 
 } else if ( pageURL.match(/imdb/) ) {
     // ---- IMDB ---
 
     imdbID = pagePath.match(/tt\d+/)[0]
 
-    if ( document.title.match(/TV.*Series/i) ) {
-        // This is a TV series
-        mediaType = 'tv'
-    } else {
-        // This is a Movie
-        mediaType = 'movie'
-    }
-
 } else if ( pageURL.match(/hdbits/) ) {
     // ---- HDBits ---
 
     imdbID = document.querySelector('div.film-info a[href*="imdb.com"]').href.match(/tt\d+/)[0]
-
-    if ( document.querySelector('#torrent-list td.catcell a').href.match(/cat=2/i) ) {
-        // One of the torrents is of the category 'TV', so assume this is a TV type page
-        mediaType = 'tv'
-    } else {
-        // This is a Movie
-        mediaType = 'movie'
-    }
 
 } else if ( pageURL.match(/themoviedb/) ) {
     // ---- TheMovieDatabase ---
 
     tmdbID = pagePath.match(/\/(movie|tv)\/(\d+)/)[2]
 
-    if ( pagePath.match(/\/movie\//) ) {
-        // This is a Movie
-        mediaType = 'movie'
-
-    } else if ( pagePath.match(/\/tv\//) ) {
-        // This is a TV series
-        mediaType = 'tv'
-    }
-
 } else if ( pageURL.match(/passthepopcorn/) ) {
     // ---- PassThePopcorn ---
+
     imdbID = document.querySelector('#imdb-title-link').href.match(/tt\d+/)[0]
-    mediaType = 'movie'
 }
 
 
@@ -244,10 +218,13 @@ seerElement.addEventListener('click', function(event) {
 
     if ( imdbID ) {
         // A imdbID was detected
-        seerrSearch(gmCache.seerrURL, `imdb:${imdbID}`, mediaType)
+        seerrSearch(gmCache.seerrURL, `imdb:${imdbID}`)
     } else if ( tmdbID ) {
         // A tmdbID was detected
-        seerrSearch(gmCache.seerrURL, `tmdb:${tmdbID}`, mediaType)
+        seerrSearch(gmCache.seerrURL, `tmdb:${tmdbID}`)
+    } else if ( tvdbID ) {
+        // A tmdbID was detected
+        seerrSearch(gmCache.seerrURL, `tvdb:${tvdbID}`)
     }
 
 })
@@ -257,7 +234,7 @@ document.body.appendChild(seerElement)
 
 // =================================== FUNCTIONS ======================================
 
-function seerrSearch(seerrURL, searchQuery, mediaType) {
+function seerrSearch(seerrURL, searchQuery) {
     // Search Seerr for a movie and return the results
 
     let seerrElement = document.querySelector('#seerrSearchButton')
@@ -280,9 +257,11 @@ function seerrSearch(seerrURL, searchQuery, mediaType) {
                 // Parse the response object into json
                 searchResults = JSON.parse(response.responseText)['results']
 
+                // The required data to create a Seerr request
                 let seerrID = searchResults[0].id
+                let mediaType = searchResults[0].mediaType
 
-                // Create the new request
+                // Query Seerr to create a new request
                 seerRequest(gmCache.seerrURL, seerrID, mediaType)
 
 
