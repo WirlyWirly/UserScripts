@@ -171,7 +171,7 @@ gmCache.seerrURL = gmCache.seerrURL.match(/(http.+?)\/?$/)[1]
 const emojiRegex = new RegExp('🍿|🕓|❌|✔️', 'g')
 
 // The data needed to perform a Seerr request
-let searchResults, imdbID, tmdbID, tvdbID
+let imdbID, tmdbID, tvdbID
 
 // The URL of the page when loaded
 let pageURL = document.location.hostname
@@ -214,7 +214,7 @@ seerElement.id = 'seerrSearchButton'
 seerElement.innerText = '🍿 SeerrSearch'
 
 seerElement.addEventListener('click', function(event) {
-    // The actions to take whent the seerElement is clicked
+    // The actions to take when the seerElement is clicked
 
     if ( imdbID ) {
         // A imdbID was detected
@@ -235,7 +235,7 @@ document.body.appendChild(seerElement)
 // =================================== FUNCTIONS ======================================
 
 function seerrSearch(seerrURL, searchQuery) {
-    // Search Seerr for a movie and return the results
+    // Search Seerr for a movie\tv and then create a new request if it is a perfect match
 
     let seerrElement = document.querySelector('#seerrSearchButton')
     replaceEmojis(seerrElement, '🕓')
@@ -255,14 +255,24 @@ function seerrSearch(seerrURL, searchQuery) {
                 // Success
 
                 // Parse the response object into json
-                searchResults = JSON.parse(response.responseText)['results']
+                let searchResults = JSON.parse(response.responseText)['results']
 
-                // The required data to create a Seerr request
-                let seerrID = searchResults[0].id
-                let mediaType = searchResults[0].mediaType
+                if ( searchResults.length == 1 ) {
+                    // There was exactly 1 search result, so create a Seerr request
 
-                // Query Seerr to create a new request
-                seerRequest(gmCache.seerrURL, seerrID, mediaType)
+                    let seerrID = searchResults[0].id
+                    let mediaType = searchResults[0].mediaType
+
+                    // Query Seerr to create a new request
+                    seerRequest(gmCache.seerrURL, seerrID, mediaType)
+
+                } else {
+                    // There was more than 1 search result, so do nothing
+
+                    replaceEmojis(seerrElement, '❌')
+                    console.log(response)
+
+                }
 
 
             } else {
