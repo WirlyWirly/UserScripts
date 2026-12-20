@@ -164,6 +164,14 @@ for ( let key of Object.keys(GM_config.fields) ) {
 
 // =================================== STARTUP ======================================
 
+// Check to make sure a SeerURL has been saved
+if ( !gmCache.seerrURL ) {
+    GM_config.open()
+    console.error(`---------- ⚠️ SeerSearch ⚠️ ----------\n\nNo SeerrURL has been set in the settings panel`)
+    throw new Error('Aborting further SeerSearch execution')
+}
+
+
 // Remove any trailing forward slash from the SeerrURL
 gmCache.seerrURL = gmCache.seerrURL.match(/(http.+?)\/?$/)[1]
 
