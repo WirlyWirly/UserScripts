@@ -4,7 +4,7 @@
 
 // @name 		SeerrSearch
 // @author 		WirlyWirly
-// @version     0.2
+// @version     0.3
 // @description A one-click button to create Seerr requests from a variety of sites
 
 // @icon        https://raw.githubusercontent.com/homarr-labs/dashboard-icons/refs/heads/main/webp/seerr.webp
@@ -178,7 +178,7 @@ if ( !gmCache.seerrURL ) {
 gmCache.seerrURL = gmCache.seerrURL.match(/(http.+?)\/?$/)[1]
 
 // All the emojis that may appear on the SeerrSearch button
-const emojiRegex = new RegExp('🍿|🕓|❌|✔️', 'g')
+const emojiRegex = new RegExp('🍿|🕓|❌|ℹ️|☑️', 'g')
 
 // The data needed to perform a Seerr request
 let imdbID, tmdbID, tvdbID
@@ -254,7 +254,7 @@ if ( pageURL.match(/broadcasthe/) ) {
 if ( typeof imdbID == 'undefined' && typeof tmdbID == 'undefined' && typeof tvdbID == 'undefined' ) {
     // No ID was found, so exit the script and do nothing
 
-    console.info(`---------- ⚠️ SeerSearch ⚠️ ----------\n\nNo ID IMDB, TMDB, or TVDB was matched`)
+    console.info(`---------- ⚠️ SeerSearch ⚠️ ----------\n\nNo IMDB, TMDB, or TVDB number was matched`)
     throw new Error('Aborting further SeerSearch execution')
 
 }
@@ -273,15 +273,15 @@ seerrTitle.id = 'seerrTitle'
 seerrTitle.innerText = '🍿 SeerrSearch'
 
 // The ID element
-let idsContainer = document.createElement('div')
-idsContainer.id = 'seerrSearchIds'
+let idContainer = document.createElement('div')
+idContainer.id = 'seerrSearchId'
 
-seerrElement.dataset.tvdbid ? idsContainer.innerText = `TVDB: ${tvdbID}` : null
-seerrElement.dataset.tmdbid ? idsContainer.innerText = `TMDB: ${tmdbID}` : null
-seerrElement.dataset.imdbid ? idsContainer.innerText = `IMDB: ${imdbID}` : null
+seerrElement.dataset.tvdbid ? idContainer.innerText = `TVDB: ${tvdbID}` : null
+seerrElement.dataset.tmdbid ? idContainer.innerText = `TMDB: ${tmdbID}` : null
+seerrElement.dataset.imdbid ? idContainer.innerText = `IMDB: ${imdbID}` : null
 
 seerrElement.appendChild(seerrTitle)
-seerrElement.appendChild(idsContainer)
+seerrElement.appendChild(idContainer)
 
 seerrElement.addEventListener('mouseup', function(event) {
     // The actions to take when the seerrElement is clicked
@@ -347,11 +347,45 @@ function seerrSearch(seerrURL, searchQuery) {
                 if ( searchResults.length == 1 ) {
                     // There was exactly 1 search result, so create a Seerr request
 
-                    let seerrID = searchResults[0].id
-                    let mediaType = searchResults[0].mediaType
+                    let searchItem = searchResults[0]
+                    let seerrID = searchItem.id
+                    let mediaType = searchItem.mediaType
 
-                    // Query Seerr to create a new request
-                    seerRequest(gmCache.seerrURL, seerrID, mediaType)
+                    // Check if the media is already requested or available
+                    let mediaStatus = false
+
+                    try {
+
+                        searchItem.mediaInfo.serviceUrl ? mediaStatus = 'requested' : null 
+                        searchItem.mediaInfo.mediaUrl ? mediaStatus = 'available' : null 
+
+                    } catch(error) {}
+
+                    if ( mediaStatus == false ) {
+                        // No detected mediaStatus, so query Seerr to create a new request
+
+                        seerRequest(gmCache.seerrURL, seerrID, mediaType)
+
+                    } else if ( mediaStatus == 'requested' ) {
+                        // Media is already requested
+
+                        replaceEmojis(seerrTitleElement, 'ℹ️')
+                        idContainer.innerText = 'Already Requested'
+
+                    } else if ( mediaStatus == 'available' ) {
+                        // Media is already available
+
+                        if ( mediaType == 'tv' ) {
+                            // This is a 'tv' type, so check for partial availability
+
+                            // If this is a 'tv' type, then check for partial availablity. If there are missing seasons, display all seasons and give the user the option to pick which seasons to request
+
+                        }
+
+                        replaceEmojis(seerrTitleElement, 'ℹ️')
+                        idContainer.innerText = 'Already Available'
+
+                    }
 
                 } else {
                     // There was more than 1 search result, so do nothing
@@ -402,7 +436,7 @@ function seerRequest(seerrURL, seerrID, mediaType) {
             if (response.status == 201) {
                 // Success
 
-                replaceEmojis(seerrTitleElement, '✔️')
+                replaceEmojis(seerrTitleElement, '☑️')
 
             } else {
                 // Failed\Other
@@ -434,8 +468,8 @@ GM_addStyle(`
 #seerrSearchButton {
     backdrop-filter: blur(4px);
     background: #4C366B99;
-    border-radius: 5px;
-    border: 1px solid #CDA9FF99;
+    border-radius: 99px;
+    border: 2px dashed #CDA9FF99;
     bottom: 1rem;
     box-shadow: 0px 0px 15px #8B4AA48A;
     color: #D6BBFF;
@@ -458,7 +492,7 @@ GM_addStyle(`
         animation: jellyEffect 500ms;
     }
 
-    #seerrSearchIds {
+    #seerrSearchId {
         font-size: 12px;
         font-weight: normal;
     }
