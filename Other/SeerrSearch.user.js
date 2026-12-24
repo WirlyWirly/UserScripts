@@ -12,9 +12,13 @@
 
 // ----------------------------------- Matches --------------------------------------
 
+// @match   https://anidb.net/anime/*
+// @match   https://anilist.co/anime/*
+// @match   https://animebytes.tv/torrents.php?id=*
 // @match   https://broadcasthe.net/series.php?id=*
 // @match   https://hdbits.org/film/info?id=*
 // @match   https://letterboxd.com/*
+// @match   https://myanimelist.net/anime/*
 // @match   https://passthepopcorn.me/torrents.php?id=*
 // @match   https://simkl.com/*
 // @match   https://tv-vault.me/torrents.php?id=*
@@ -38,7 +42,8 @@
 
 // ----------------------------------- Dependencies --------------------------------------
 
-// @resource    gmcFrameCSS https://raw.githubusercontent.com/WirlyWirly/UserScripts/main/HelperScripts/GMConfig/gmcGlowbug.css?raw=true
+// @resource    gmcFrameCSS https://raw.githubusercontent.com/WirlyWirly/UserScripts/main/HelperScripts/GMConfig/gmcGlowbug.css
+// @resource    animeIDS    https://raw.githubusercontent.com/Kometa-Team/Anime-IDs/refs/heads/master/anime_ids.json
 
 // @require     https://raw.githubusercontent.com/WirlyWirly/UserScripts/main/HelperScripts/GMConfig/gmcExtendedInjections.js
 // @require     https://cdn.jsdelivr.net/gh/sizzlemctwizzle/GM_config@43fd0fe4de1166f343883511e53546e87840aeaf/gm_config.js
@@ -54,7 +59,7 @@
 // This string helps prevent various JavaScript oddities when working with variables
 'use strict'
 
-// =================================== GM_CONFIG======================================
+// =================================== GM_CONFIG ======================================
 
 // Initialize GM_config
 let configFrame = document.createElement('div')
@@ -169,6 +174,7 @@ GM_registerMenuCommand('🛠️ Settings', () => {
     GM_config.open()
 })
 
+let animeMapper = JSON.parse(GM_getResourceText('animeIDS'))
 
 // Load all saved GM_Config settings
 let gmCache = {}
@@ -191,60 +197,82 @@ gmCache.seerrURL = gmCache.seerrURL.match(/(http.+?)\/?$/)[1]
 // All the emojis that may appear on the SeerrSearch button
 const emojiRegex = new RegExp('📺|🕓|ℹ️|❌|☑️', 'g')
 
-// The data needed to perform a Seerr request
-let imdbID, tmdbID, tvdbID
+// The URL of the page when the script is loaded
+let pageURL = document.location.href // Ex: "https://letterboxd.com/film/slumdog-millionaire/"
+let pageDomain = document.location.hostname // Ex: "letterboxd.com"
+let pagePath = document.location.pathname // Ex: "/film/slumdog-millionaire/"
 
-// The URL of the page when loaded
-let pageURL = document.location.hostname
-let pagePath = document.location.pathname
+// The variables that will contain a matched ID
+let imdbID, tmdbID, tvdbID, anidbID, malID, anilistID
 
 // =================================== SITE SPECIFIC HANDLING ======================================
 
-if ( pageURL.match(/broadcasthe/) ) {
+if ( pageDomain.match(/anidb/) ) {
+    // ---- AniDB ---
+
+    try { anidbID = pagePath.match(/\/anime\/(\d+)/)[1] } catch(error) {}
+
+} else if ( pageDomain.match(/anilist/) ) {
+    // ---- AniList ---
+
+    try { anilistID = pagePath.match(/\/anime\/(\d+)/)[1] } catch(error) {}
+
+} else if ( pageDomain.match(/animebytes/) ) {
+    // ---- AnimeBytes ---
+
+    try { anidbID = document.querySelector('#content a[href*="anidb.net"]').href.match(/\/anime\/(\d+)/)[1] } catch(error) {}
+    try { malID = document.querySelector('#content a[href*="myanimelist.net"]').href.match(/\/anime\/(\d+)/)[1] } catch(error) {}
+
+} else if ( pageDomain.match(/broadcasthe/) ) {
     // ---- BroadcasTheNet ---
 
     try { imdbID = document.querySelector('.sidebar a[href*="imdb.com"]').href.match(/tt\d+/)[0] } catch(error) {}
     try { tvdbID = document.querySelector('.sidebar img').src.match(/series\/(\d+)\//)[1] } catch(error) {}
 
-} else if ( pageURL.match(/hdbits/) ) {
+} else if ( pageDomain.match(/hdbits/) ) {
     // ---- HDBits ---
 
-    imdbID = document.querySelector('div.film-info a[href*="imdb.com"]').href.match(/tt\d+/)[0]
+    try { imdbID = document.querySelector('div.film-info a[href*="imdb.com"]').href.match(/tt\d+/)[0] } catch(error) {}
 
-} else if ( pageURL.match(/imdb/) ) {
+} else if ( pageDomain.match(/imdb/) ) {
     // ---- IMDB ---
 
-    imdbID = pagePath.match(/tt\d+/)[0]
+    try { imdbID = pagePath.match(/tt\d+/)[0] } catch(error) {}
 
-} else if ( pageURL.match(/iptorrents/) ) {
+} else if ( pageDomain.match(/iptorrents/) ) {
     // ---- IPTorrents ---
 
     try { imdbID = document.querySelector('#media a[href*="imdb.com"]').href.match(/tt\d+/)[0] } catch(error) {}
     try { tmdbID = document.querySelector('#media a[href*="themoviedb.org"]').href.match(/\/(\d+)\/?$/)[1] } catch(error) {}
 
-} else if ( pageURL.match(/letterboxd/) ) {
+} else if ( pageDomain.match(/letterboxd/) ) {
     // ---- Letterboxd ---
 
     try { imdbID = document.querySelector('a[data-track-action="IMDb"]').href.match(/tt\d+/)[0] } catch(error) {}
     try { tmdbID = document.querySelector('a[data-track-action="TMDB"]').href.match(/\/(\d+)\/?$/)[1] } catch(error) {}
 
-} else if ( pageURL.match(/themoviedb/) ) {
+} else if ( pageDomain.match(/themoviedb/) ) {
     // ---- TheMovieDatabase ---
 
     try { tmdbID = pagePath.match(/\/(movie|tv)\/(\d+)/)[2] } catch(error) {}
 
-} else if ( pageURL.match(/passthepopcorn/) ) {
+} else if ( pageDomain.match(/myanimelist/) ) {
+    // ---- MyAnimeList ---
+
+    try { malID = pagePath.match(/\/anime\/(\d+)/)[1] } catch(error) {}
+
+} else if ( pageDomain.match(/passthepopcorn/) ) {
     // ---- PassThePopcorn ---
 
-    imdbID = document.querySelector('#imdb-title-link').href.match(/tt\d+/)[0]
+    try { imdbID = document.querySelector('#imdb-title-link').href.match(/tt\d+/)[0] } catch(error) {}
 
-} else if ( pageURL.match(/simkl/) ) {
+} else if ( pageDomain.match(/simkl/) ) {
     // ---- Simkl ---
 
     try { imdbID = document.querySelector('td.SimklTVAboutTabsDetailsLinks a[href*="imdb.com"]').href.match(/tt\d+/)[0] } catch(error) {} 
     try { tmdbID = document.querySelector('td.SimklTVAboutTabsDetailsLinks a[href*="themoviedb.org"]').href.match(/\/(\d+)\/?$/)[1] } catch(error) {}
 
-} else if ( pageURL.match(/thetvdb/) ) {
+} else if ( pageDomain.match(/thetvdb/) ) {
     // ---- TheTVDB ---
 
     try { imdbID = document.querySelector('a[href*="imdb.com"]').href.match(/tt\d+/)[0] } catch(error) {}
@@ -263,7 +291,7 @@ if ( pageURL.match(/broadcasthe/) ) {
 
     } catch(error) {}
 
-} else if ( pageURL.match(/tv-vault/) ) {
+} else if ( pageDomain.match(/tv-vault/) ) {
     // ---- TV-Vault ---
 
     imdbID = document.querySelector('a[href*="imdb.com"]').href.match(/tt\d+/)[0]
@@ -276,14 +304,59 @@ if ( pageURL.match(/broadcasthe/) ) {
 
 }
 
+// =================================== ANIME MAPPING ======================================
+
+if ( anidbID || malID || anilistID && !imdbID && !tmdbID && !tvdbID ) {
+    // Only a anime ID was parsed, so use the animeMapper to match it to the corresponding tvdbID
+
+    if ( anidbID ) {
+        // Map the anime using the anidbID
+
+        try { imdbID = animeMapper[anidbID]['imdb_id'] } catch(error) {}
+        try { tvdbID = animeMapper[anidbID]['tvdb_id'] } catch(error) {}
+
+    } else if ( malID ) {
+        // Map the anime using the malID
+
+        Object.keys(animeMapper).find(key => {
+
+            try { 
+
+                if ( animeMapper[key]['mal_id'] == malID ) {
+                    imdbID = animeMapper[key]['imdb_id']
+                    tvdbID = animeMapper[key]['tvdb_id']
+                }
+
+            } catch(error) {}
+
+        })
+
+    } else if ( anilistID ) {
+        // Map the anime using the anilistID
+
+        Object.keys(animeMapper).find(key => {
+
+            try { 
+
+                if ( animeMapper[key]['anilist_id'] == anilistID ) {
+                    imdbID = animeMapper[key]['imdb_id']
+                    tvdbID = animeMapper[key]['tvdb_id']
+                }
+
+            } catch(error) {}
+
+        })
+    }
+
+}
 
 // =================================== MAIN ======================================
 
 if ( typeof imdbID == 'undefined' && typeof tmdbID == 'undefined' && typeof tvdbID == 'undefined' ) {
     // No ID was found, so exit the script and do nothing
 
-    console.info(`---------- ⚠️ SeerSearch ⚠️ ----------\n\nNo IMDB, TMDB, or TVDB number was matched`)
-    throw new Error('Aborting further SeerSearch execution')
+    console.info(`---------- ⚠️ SeerSearch ⚠️ ----------\n\nNo IMDB, TMDB, or TVDB ID was detected`)
+    return
 
 }
 
