@@ -195,7 +195,7 @@ if ( !gmCache.seerrURL ) {
 gmCache.seerrURL = gmCache.seerrURL.match(/(http.+?)\/?$/)[1]
 
 // All the emojis that may appear on the SeerrSearch button
-const emojiRegex = new RegExp('🍿|🕓|ℹ️|❌|☑️', 'g')
+const emojiRegex = new RegExp('🍿|🕓|ℹ️|❌|✅|☑️', 'g')
 
 // The URL of the page when the script is loaded
 let pageURL = document.location.href // Ex: "https://letterboxd.com/film/slumdog-millionaire/"
