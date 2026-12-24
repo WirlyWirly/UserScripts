@@ -4,8 +4,8 @@
 
 // @name 		SeerrSearch
 // @author 		WirlyWirly
-// @version     0.3
-// @description A one-click button to create Seerr requests from a variety of sites
+// @version     0.4
+// @description Create Seerr requests while browsing from a variety of sites
 
 // @icon        https://raw.githubusercontent.com/homarr-labs/dashboard-icons/refs/heads/main/webp/seerr.webp
 // @run-at 		document-end
@@ -17,9 +17,14 @@
 // @match   https://letterboxd.com/*
 // @match   https://passthepopcorn.me/torrents.php?id=*
 // @match   https://simkl.com/*
+// @match   https://tv-vault.me/torrents.php?id=*
+// @include /^https://iptorrents\.\w+\/torrent.php\?id=\d+/
 // @include /^https://(\w+\.)?imdb\.com\/\w+\/tt\d+/
 // @include /^https://(\w+\.)?themoviedb\.org\/(movie|tv)\/.+/
 // @include /^https://(\w+\.)?thetvdb\.com\/.+/
+
+// UNIT3D Trackers
+// @include /^https://.+\/torrents\/similar\/[\d\.]+/
 
 // ----------------------------------- Permissions --------------------------------------
 
@@ -76,6 +81,13 @@ GM_config.init({
             'label': 'SeerrURL',
             'type': 'text',
             'title': 'A valid Seerr URL that you are actively logged into in this browser'
+        },
+
+        'autoStatus': {
+            'label': 'Auto Status',
+            'type': 'checkbox',
+            'default': true,
+            'title': 'Automatically query Seerr to check media status'
         },
 
     },
@@ -144,7 +156,7 @@ GM_config.init({
         :root {
 
             /* ---------- UserScript Specific ---------- */
-            --fieldGridColumns: 1fr 3fr;
+            --fieldGridColumns: 2fr 3fr;
             --fieldGridWidth: 80%;
 
         }
@@ -169,16 +181,15 @@ for ( let key of Object.keys(GM_config.fields) ) {
 // Check to make sure a SeerURL has been set 
 if ( !gmCache.seerrURL ) {
     GM_config.open()
-    console.error(`---------- ⚠️ SeerSearch ⚠️ ----------\n\nNo SeerrURL has been set in the settings panel`)
+    console.error(`---------- ⚠️ SeerSearch ⚠️ ----------\n\nA SeerrURL, that you are actively logged into from this browser, must be provided in the settings panel`)
     throw new Error('Aborting further SeerSearch execution')
 }
-
 
 // Remove any trailing forward slash from the SeerrURL
 gmCache.seerrURL = gmCache.seerrURL.match(/(http.+?)\/?$/)[1]
 
 // All the emojis that may appear on the SeerrSearch button
-const emojiRegex = new RegExp('🍿|🕓|❌|ℹ️|☑️', 'g')
+const emojiRegex = new RegExp('📺|🕓|ℹ️|❌|☑️', 'g')
 
 // The data needed to perform a Seerr request
 let imdbID, tmdbID, tvdbID
@@ -195,26 +206,32 @@ if ( pageURL.match(/broadcasthe/) ) {
     try { imdbID = document.querySelector('.sidebar a[href*="imdb.com"]').href.match(/tt\d+/)[0] } catch(error) {}
     try { tvdbID = document.querySelector('.sidebar img').src.match(/series\/(\d+)\//)[1] } catch(error) {}
 
-} else if ( pageURL.match(/imdb/) ) {
-    // ---- IMDB ---
-
-    imdbID = pagePath.match(/tt\d+/)[0]
-
 } else if ( pageURL.match(/hdbits/) ) {
     // ---- HDBits ---
 
     imdbID = document.querySelector('div.film-info a[href*="imdb.com"]').href.match(/tt\d+/)[0]
 
-} else if ( pageURL.match(/themoviedb/) ) {
-    // ---- TheMovieDatabase ---
+} else if ( pageURL.match(/imdb/) ) {
+    // ---- IMDB ---
 
-    try { tmdbID = pagePath.match(/\/(movie|tv)\/(\d+)/)[2] } catch(error) {}
+    imdbID = pagePath.match(/tt\d+/)[0]
+
+} else if ( pageURL.match(/iptorrents/) ) {
+    // ---- IPTorrents ---
+
+    try { imdbID = document.querySelector('#media a[href*="imdb.com"]').href.match(/tt\d+/)[0] } catch(error) {}
+    try { tmdbID = document.querySelector('#media a[href*="themoviedb.org"]').href.match(/\/(\d+)\/?$/)[1] } catch(error) {}
 
 } else if ( pageURL.match(/letterboxd/) ) {
     // ---- Letterboxd ---
 
     try { imdbID = document.querySelector('a[data-track-action="IMDb"]').href.match(/tt\d+/)[0] } catch(error) {}
     try { tmdbID = document.querySelector('a[data-track-action="TMDB"]').href.match(/\/(\d+)\/?$/)[1] } catch(error) {}
+
+} else if ( pageURL.match(/themoviedb/) ) {
+    // ---- TheMovieDatabase ---
+
+    try { tmdbID = pagePath.match(/\/(movie|tv)\/(\d+)/)[2] } catch(error) {}
 
 } else if ( pageURL.match(/passthepopcorn/) ) {
     // ---- PassThePopcorn ---
@@ -246,6 +263,17 @@ if ( pageURL.match(/broadcasthe/) ) {
 
     } catch(error) {}
 
+} else if ( pageURL.match(/tv-vault/) ) {
+    // ---- TV-Vault ---
+
+    imdbID = document.querySelector('a[href*="imdb.com"]').href.match(/tt\d+/)[0]
+
+} else if ( pagePath.match(/\/torrents\/similar\/\d+/) ) {
+    // ---- UNIT3D Tracker ---
+
+    try { imdbID = document.querySelector('li.meta__imdb a[href*="imdb.com"]').href.match(/tt\d+/)[0] } catch(error) {}
+    try { tmdbID = document.querySelector('li.meta__tmdb a[href*="themoviedb.org"]').href.match(/\/(\d+)\/?$/)[1] } catch(error) {}
+
 }
 
 
@@ -259,44 +287,49 @@ if ( typeof imdbID == 'undefined' && typeof tmdbID == 'undefined' && typeof tvdb
 
 }
 
-// Generate the SeerrSearch button
+
+// The floating SeerSearch element
 let seerrElement = document.createElement('div')
 seerrElement.id = 'seerrSearchButton'
+seerrElement.dataset.seerstatus = 'none'
 
 imdbID ? seerrElement.setAttribute('data-imdbid', imdbID) : null
 tmdbID ? seerrElement.setAttribute('data-tmdbid', tmdbID) : null
 tvdbID ? seerrElement.setAttribute('data-tvdbid', tvdbID) : null
 
-// The text title element
+
+// The Title element
 let seerrTitle = document.createElement('div')
 seerrTitle.id = 'seerrTitle'
-seerrTitle.innerText = '🍿 SeerrSearch'
+seerrTitle.innerText = '📺 SeerrSearch'
 
-// The ID element
-let idContainer = document.createElement('div')
-idContainer.id = 'seerrSearchId'
 
-seerrElement.dataset.tvdbid ? idContainer.innerText = `TVDB: ${tvdbID}` : null
-seerrElement.dataset.tmdbid ? idContainer.innerText = `TMDB: ${tmdbID}` : null
-seerrElement.dataset.imdbid ? idContainer.innerText = `IMDB: ${imdbID}` : null
+// The Subtext element
+let subtextElement = document.createElement('div')
+subtextElement.id = 'seerrSubtext'
 
+// Set Seerr search query
+if ( seerrElement.dataset.imdbid ) {
+    subtextElement.innerText = `IMDB: ${imdbID}`
+    seerrElement.dataset.searchquery = `imdb:${seerrElement.dataset.imdbid}` 
+
+} else if ( seerrElement.dataset.tmdbid ) {
+    subtextElement.innerText = `TMDB: ${tmdbID}`
+    seerrElement.dataset.searchquery = `tmdb:${seerrElement.dataset.tmdbid}` 
+
+} else if ( seerrElement.dataset.tvdbid ) {
+    subtextElement.innerText = `TVDB: ${tvdbID}`
+    seerrElement.dataset.searchquery = `tvdb:${seerrElement.dataset.tvdbid}` 
+}
+
+
+document.body.appendChild(seerrElement)
 seerrElement.appendChild(seerrTitle)
-seerrElement.appendChild(idContainer)
+seerrElement.appendChild(subtextElement)
+
 
 seerrElement.addEventListener('mouseup', function(event) {
     // The actions to take when the seerrElement is clicked
-
-    let searchQuery
-    if ( seerrElement.dataset.imdbid ) {
-        // A imdbID was matched
-        searchQuery = `imdb:${imdbID}`
-    } else if ( seerrElement.dataset.tmdbid ) {
-        // A tmdbID was matched
-        searchQuery = `tmdb:${tmdbID}`
-    } else if ( seerrElement.dataset.tvdbid ) {
-        // A tvdbID was matched
-        searchQuery = `tvdb:${tvdbID}`
-    }
 
     if ( event.shiftKey && event.button == 0 ) {
         // Shift-Click: Settings
@@ -305,33 +338,43 @@ seerrElement.addEventListener('mouseup', function(event) {
     } else if ( event.button == 1 ) {
         // Middle-Click: Seerr WebUI
 
-        window.open(`${gmCache.seerrURL}/search?query=${searchQuery}`, '_blank').focus()
+        window.open(`${gmCache.seerrURL}/search?query=${this.dataset.searchquery}`, '_blank').focus()
 
     } else if ( event.button == 0 ) {
-        // Left-Click: Request
+        // Left-Click: Seerr Page | Request
 
-        seerrSearch(gmCache.seerrURL, searchQuery)
+        if ( this.dataset.seerstatus.match(/available|requested/) ) {
+            // The media has already been marked as available\requested in Seerr
+
+            window.open(`${gmCache.seerrURL}/${this.dataset.seerrtype}/${this.dataset.seerrid}`, '_blank').focus()
+
+        } else {
+
+            seerrSearch(gmCache.seerrURL, this.dataset.searchquery)
+
+        }
 
     }
 
 })
 
-document.body.appendChild(seerrElement)
-
+// AutoStatus: Query Seerr for the status of the current media
+gmCache.autoStatus ? seerrSearch(gmCache.seerrURL, seerrElement.dataset.searchquery, true) : null
 
 // =================================== FUNCTIONS ======================================
 
-function seerrSearch(seerrURL, searchQuery) {
+function seerrSearch(seerrURL, searchQuery, autoStatusCheck = false) {
     // Search Seerr for a movie\tv and then create a new request if it is a perfect match
 
     let seerrTitleElement = document.querySelector('#seerrTitle')
-    replaceEmojis(seerrTitleElement, '🕓')
+    let seerrSubtextElement = document.querySelector('#seerrSubtext')
 
-    let searchURL = `${seerrURL}/api/v1/search?query=${encodeURIComponent(searchQuery)}`
+    autoStatusCheck == false ? replaceEmojis(seerrTitleElement, '🕓') : null
 
+    let seerrApiURL = `${seerrURL}/api/v1/search?query=${encodeURIComponent(searchQuery)}`
     GM_xmlhttpRequest({
         method: 'GET',
-        url: searchURL,
+        url: seerrApiURL,
         headers: {
             'Accept': 'application/json',
             'Cookie': 'connect.sid=%3Cconnect.sid%3E'
@@ -339,40 +382,44 @@ function seerrSearch(seerrURL, searchQuery) {
         onload: async function(response) {
 
             if (response.status == 200) {
-                // Success
+                // Search completed successfully
 
                 // Parse the response object into json
                 let searchResults = JSON.parse(response.responseText)['results']
 
                 if ( searchResults.length == 1 ) {
-                    // There was exactly 1 search result, so create a Seerr request
+                    // Exactly 1 search result
 
                     let searchItem = searchResults[0]
                     let seerrID = searchItem.id
                     let mediaType = searchItem.mediaType
 
+                    seerrElement.dataset.seerrid = seerrID
+                    seerrElement.dataset.seerrtype = mediaType
+
                     // Check if the media is already requested or available
-                    let mediaStatus = false
+                    let seerrStatus = false
 
                     try {
 
-                        searchItem.mediaInfo.serviceUrl ? mediaStatus = 'requested' : null 
-                        searchItem.mediaInfo.mediaUrl ? mediaStatus = 'available' : null 
+                        searchItem.mediaInfo.serviceUrl ? seerrStatus = 'requested' : null 
+                        searchItem.mediaInfo.mediaUrl ? seerrStatus = 'available' : null 
 
                     } catch(error) {}
 
-                    if ( mediaStatus == false ) {
-                        // No detected mediaStatus, so query Seerr to create a new request
+                    if ( autoStatusCheck == false && seerrStatus == false ) {
+                        // No detected seerrStatus, so query Seerr to create a new request
 
                         seerRequest(gmCache.seerrURL, seerrID, mediaType)
 
-                    } else if ( mediaStatus == 'requested' ) {
+                    } else if ( seerrStatus == 'requested' ) {
                         // Media is already requested
 
-                        replaceEmojis(seerrTitleElement, 'ℹ️')
-                        idContainer.innerText = 'Already Requested'
+                        replaceEmojis(seerrTitleElement, '☑️')
+                        seerrSubtextElement.innerText = 'Already Requested'
+                        seerrTitleElement.parentElement.dataset.seerstatus = 'requested'
 
-                    } else if ( mediaStatus == 'available' ) {
+                    } else if ( seerrStatus == 'available' ) {
                         // Media is already available
 
                         if ( mediaType == 'tv' ) {
@@ -382,15 +429,30 @@ function seerrSearch(seerrURL, searchQuery) {
 
                         }
 
-                        replaceEmojis(seerrTitleElement, 'ℹ️')
-                        idContainer.innerText = 'Already Available'
+                        replaceEmojis(seerrTitleElement, '✅')
+                        seerrSubtextElement.innerText = 'Available'
+                        seerrTitleElement.parentElement.dataset.seerstatus = 'available'
 
                     }
 
+                } else if ( searchResults.length == 0 ) {
+                    //  0 Seerr search results
+
+                    replaceEmojis(seerrTitleElement, 'ℹ️')
+                    seerrSubtextElement.innerText = 'No Seerr Results'
+                    console.log(response)
+
+                } else if ( searchResults.length > 1 ) {
+                    // >1 Seerr search results
+
+                    replaceEmojis(seerrTitleElement, 'ℹ️')
+                    seerrSubtextElement.innerText = `>1 Seerr Result [${searchResults.length}]`
+                    console.log(response)
+
                 } else {
-                    // There was more than 1 search result, so do nothing
 
                     replaceEmojis(seerrTitleElement, '❌')
+                    seerrSubtextElement.innerText = 'Console Message'
                     console.log(response)
 
                 }
@@ -400,6 +462,7 @@ function seerrSearch(seerrURL, searchQuery) {
                 // Failed\Other
 
                 replaceEmojis(seerrTitleElement, '❌')
+                seerrSubtextElement.innerText = 'Console Message'
                 console.log(response)
 
             }
@@ -412,6 +475,9 @@ function seerrSearch(seerrURL, searchQuery) {
 
 function seerRequest(seerrURL, seerrID, mediaType) {
     // Create a Seerr request using the provided data
+
+    let seerrTitleElement = document.querySelector('#seerrTitle')
+    let seerrSubtextElement = document.querySelector('#seerrSubtext')
 
     let requestURL = `${seerrURL}/api/v1/request`
 
@@ -431,17 +497,18 @@ function seerRequest(seerrURL, seerrID, mediaType) {
             // ----- Actions to take after the request has completed -----
 
             let responseJSON = JSON.parse(response.responseText)
-            let seerrTitleElement = document.querySelector('#seerrTitle')
 
             if (response.status == 201) {
                 // Success
 
                 replaceEmojis(seerrTitleElement, '☑️')
+                seerrSubtextElement.innerText = '★ Requested ★'
 
             } else {
                 // Failed\Other
 
                 replaceEmojis(seerrTitleElement, '❌')
+                seerrSubtextElement.innerText = 'Console Message'
                 console.log(response)
 
             }
@@ -492,7 +559,7 @@ GM_addStyle(`
         animation: jellyEffect 500ms;
     }
 
-    #seerrSearchId {
+    #seerrSubtext {
         font-size: 12px;
         font-weight: normal;
     }
